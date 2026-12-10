@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Card, Button, Modal, message, Spin, Space, Tag, Typography, Upload, Checkbox, Tooltip, Drawer, Menu, theme, Badge } from 'antd';
-import { EditOutlined, BookOutlined, CalendarOutlined, FileTextOutlined, TrophyOutlined, SettingOutlined, UploadOutlined, ApiOutlined, FileSearchOutlined, MenuUnfoldOutlined, MenuFoldOutlined, BulbOutlined, MoonOutlined, DesktopOutlined, MailOutlined, BellOutlined } from '@ant-design/icons';
+import { EditOutlined, BookOutlined, CalendarOutlined, FileTextOutlined, TrophyOutlined, SettingOutlined, UploadOutlined, ApiOutlined, FileSearchOutlined, MenuUnfoldOutlined, MenuFoldOutlined, BulbOutlined, MoonOutlined, DesktopOutlined, MailOutlined, BellOutlined, GiftOutlined } from '@ant-design/icons';
 import { authApi, projectApi } from '../services/api';
 import { useStore } from '../store';
 import { useProjectSync } from '../store/hooks';
@@ -23,6 +23,19 @@ import AnnouncementTimelineModal from '../components/AnnouncementTimelineModal';
 import { useAnnouncements } from '../hooks/useAnnouncements';
 
 const { Text } = Typography;
+
+const externalMenuItems = [
+  {
+    key: 'mumu-api',
+    icon: <ApiOutlined />,
+    label: 'MuMuのAPI',
+  },
+  {
+    key: 'teamo-router',
+    icon: <GiftOutlined />,
+    label: 'TeamoRouter 赞助',
+  },
+];
 
 /**
  * 格式化字数显示
@@ -410,6 +423,17 @@ export default function ProjectList() {
 
   const isAdmin = !!currentUser?.is_admin;
 
+  const handleSidebarSelect = ({ key }: { key: string }) => {
+    if (key === 'mumu-api' || key === 'teamo-router') {
+      const url = key === 'mumu-api'
+        ? 'https://ai.mumuverse.space/register?aff=Ob92'
+        : 'https://teamorouter.com/?i=5ec8b85172';
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    changeView(key as ProjectListView);
+  };
+
   const sideMenuItems = [
     {
       key: 'projects',
@@ -451,11 +475,7 @@ export default function ProjectList() {
           icon: <MailOutlined />,
           label: '系统设置',
         }] : []),
-        {
-          key: 'mumu-api',
-          icon: <ApiOutlined />,
-          label: 'MuMuのAPI',
-        },
+        ...externalMenuItems,
       ],
     },
   ];
@@ -491,11 +511,7 @@ export default function ProjectList() {
       icon: <MailOutlined />,
       label: '系统设置',
     }] : []),
-    {
-      key: 'mumu-api',
-      icon: <ApiOutlined />,
-      label: 'MuMuのAPI',
-    },
+    ...externalMenuItems,
   ];
 
   return (
@@ -603,13 +619,7 @@ export default function ProjectList() {
               inlineCollapsed={collapsed}
               selectedKeys={[activeView]}
               style={{ borderRight: 0, paddingTop: 12, width: '100%' }}
-              onClick={({ key }) => {
-                if (key === 'mumu-api') {
-                  window.open('https://ai.mumuverse.space/register?aff=Ob92', '_blank', 'noopener,noreferrer');
-                  return;
-                }
-                changeView(key as ProjectListView);
-              }}
+              onClick={handleSidebarSelect}
               items={collapsed ? sideMenuItemsCollapsed : sideMenuItems}
             />
           </div>
@@ -836,13 +846,8 @@ export default function ProjectList() {
               mode="inline"
               selectedKeys={[activeView]}
               style={{ borderRight: 0, paddingTop: 8 }}
-              onClick={({ key }) => {
-                if (key === 'mumu-api') {
-                  window.open('https://ai.mumuverse.space/register?aff=Ob92', '_blank', 'noopener,noreferrer');
-                  setDrawerVisible(false);
-                  return;
-                }
-                changeView(key as ProjectListView);
+              onClick={(item) => {
+                handleSidebarSelect(item);
                 setDrawerVisible(false);
               }}
               items={sideMenuItems}

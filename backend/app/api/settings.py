@@ -47,7 +47,7 @@ def read_env_defaults() -> Dict[str, Any]:
     provider_defaults = _resolve_provider_defaults(default_provider)
     return {
         "api_provider": default_provider,
-        "api_key": "" if default_provider == "xiaomi_mimo" else provider_defaults["api_key"],
+        "api_key": provider_defaults["api_key"],
         "api_base_url": provider_defaults["api_base_url"],
         "llm_model": app_settings.default_model,
         "temperature": app_settings.default_temperature,
@@ -56,18 +56,13 @@ def read_env_defaults() -> Dict[str, Any]:
 
 
 def _normalize_raw_provider(provider: Optional[str]) -> str:
-    """保留内置适配器名称，仅做大小写/空白标准化。"""
+    """保留提供商标识，仅标准化大小写和空白。"""
     return (provider or "openai").lower().strip()
 
 
 def _resolve_provider_defaults(provider: Optional[str]) -> Dict[str, str]:
     """按 provider 解析环境变量默认配置，避免在代码中硬编码真实密钥。"""
     raw_provider = _normalize_raw_provider(provider)
-    if raw_provider == "xiaomi_mimo":
-        return {
-            "api_key": app_settings.xiaomi_mimo_api_key or "",
-            "api_base_url": app_settings.xiaomi_mimo_base_url or "https://token-plan-cn.xiaomimimo.com/v1",
-        }
     if raw_provider == "anthropic":
         return {
             "api_key": app_settings.anthropic_api_key or "",
@@ -78,35 +73,31 @@ def _resolve_provider_defaults(provider: Optional[str]) -> Dict[str, str]:
             "api_key": app_settings.gemini_api_key or "",
             "api_base_url": app_settings.gemini_base_url or "",
         }
-    return {
-        "api_key": app_settings.openai_api_key or "",
-        "api_base_url": app_settings.openai_base_url or "",
-    }
-
-
-def _apply_provider_defaults(provider: Optional[str], api_key: Optional[str], api_base_url: Optional[str]) -> Dict[str, str]:
-    """补齐内置适配器或环境变量中的 key/base_url。"""
-    defaults = _resolve_provider_defaults(provider)
-    return {
-        "api_key": api_key or defaults["api_key"],
-        "api_base_url": api_base_url or defaults["api_base_url"],
-    }
+    if raw_provider == "teamorouter":
+        return {"api_key": "", "api_base_url": "https://api.teamorouter.com/v1"}
+    if raw_provider in {"openai", "mumu", "azure", "custom"}:
+        return {
+            "api_key": app_settings.openai_api_key or "",
+            "api_base_url": app_settings.openai_base_url or "",
+        }
+    return {"api_key": "", "api_base_url": ""}
 
 
 def resolve_runtime_ai_config(provider: Optional[str], api_key: Optional[str], api_base_url: Optional[str]) -> Dict[str, str]:
-    """在 API 层解析运行时 AI 配置。
-
-    内置适配器（如 Xiaomi MiMo）只在数据库/前端保留 provider 标识与地址，真实 Key
-    仅从后端环境变量读取；传给 AIService 时转换为底层兼容 provider（OpenAI 格式）。
-    """
+    """校验提供商，并用环境变量补齐运行时配置。"""
     raw_provider = _normalize_raw_provider(provider)
-    resolved = _apply_provider_defaults(raw_provider, api_key, api_base_url)
-    runtime_provider = "openai" if raw_provider == "xiaomi_mimo" else (normalize_provider(raw_provider) or "openai")
+    runtime_provider = normalize_provider(raw_provider) or "openai"
+    if runtime_provider not in {"openai", "anthropic", "gemini", "azure", "custom"}:
+        raise HTTPException(status_code=400, detail=f"不支持的 API 提供商：{raw_provider}，请重新配置")
+    if raw_provider == "teamorouter" and not (api_key or "").strip():
+        raise HTTPException(status_code=400, detail="请填写 TeamoRouter API Key")
+
+    defaults = _resolve_provider_defaults(raw_provider)
     return {
         "raw_provider": raw_provider,
         "api_provider": runtime_provider,
-        "api_key": resolved["api_key"],
-        "api_base_url": resolved["api_base_url"],
+        "api_key": api_key or defaults["api_key"],
+        "api_base_url": api_base_url or defaults["api_base_url"],
     }
 
 
@@ -646,8 +637,7 @@ async def get_available_models(
         模型列表
     """
     try:
-        raw_provider = _normalize_raw_provider(provider)
-        resolved_config = resolve_runtime_ai_config(raw_provider, api_key, api_base_url)
+        resolved_config = resolve_runtime_ai_config(provider, api_key, api_base_url)
         provider = resolved_config["api_provider"]
         api_key = resolved_config["api_key"]
         api_base_url = validate_ai_http_url(resolved_config["api_base_url"])
@@ -770,8 +760,7 @@ async def check_function_calling_support(data: ApiTestRequest):
     Returns:
         检测结果包含支持状态、详细信息和建议
     """
-    raw_provider = _normalize_raw_provider(data.provider)
-    resolved_config = resolve_runtime_ai_config(raw_provider, data.api_key, data.api_base_url)
+    resolved_config = resolve_runtime_ai_config(data.provider, data.api_key, data.api_base_url)
     api_key = resolved_config["api_key"]
     api_base_url = resolved_config["api_base_url"]
     provider = resolved_config["api_provider"]
@@ -988,8 +977,7 @@ async def test_api_connection(data: ApiTestRequest):
     Returns:
         测试结果包含状态、响应时间和详细信息
     """
-    raw_provider = _normalize_raw_provider(data.provider)
-    resolved_config = resolve_runtime_ai_config(raw_provider, data.api_key, data.api_base_url)
+    resolved_config = resolve_runtime_ai_config(data.provider, data.api_key, data.api_base_url)
     api_key = resolved_config["api_key"]
     api_base_url = resolved_config["api_base_url"]
     provider = resolved_config["api_provider"]
@@ -1402,8 +1390,8 @@ async def activate_preset(
     
     # 应用配置到Settings主字段
     config = target_preset['config']
-    resolved_config = _apply_provider_defaults(config.get('api_provider'), config.get('api_key'), config.get('api_base_url'))
-    settings.api_provider = _normalize_raw_provider(config['api_provider'])
+    resolved_config = resolve_runtime_ai_config(config.get('api_provider'), config.get('api_key'), config.get('api_base_url'))
+    settings.api_provider = resolved_config["raw_provider"]
     settings.api_key = config.get('api_key') or ""
     settings.api_base_url = resolved_config["api_base_url"]
     settings.llm_model = config['llm_model']

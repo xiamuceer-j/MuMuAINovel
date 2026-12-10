@@ -60,6 +60,10 @@
 
 <table>
 <tr>
+<td width="200" align="center" valign="middle"><a href="https://teamorouter.com/?i=5ec8b85172"><img src="images/TeamoRouter.png" alt="TeamoRouter" width="180"></a></td>
+<td valign="middle"><strong>【TeamoRouter 中转站合作&amp;推广】</strong><br>🎉 TeamoRouter 全球大模型中转站限时上线 Gemini-4-hydrogen 0.01 折优惠<br>另外站内还有 Claude、GPT、Grok、DeepSeek 等各型号模型，可用率≥99.8%<br>很多主流模型折扣也均在 1-2 折之间<br>不封号不降智，欢迎前来品尝～<br>➡️地址：<a href="https://teamorouter.com/?i=5ec8b85172">立即前往</a></td>
+</tr>
+<tr>
 <td width="200" align="center" valign="middle"><a href="https://www.aiyoyoo.com/register?aff=4AXY9WGE2C5Q"><img src="images/CrazyToken.png" alt="CrazyToken" width="180"></a></td>
 <td valign="middle">感谢 <strong>CrazyToken</strong> 赞助支持本项目！CrazyToken 提供 Claude、GPT、Gemini、Kimi、GLM、DeepSeek、Qwen、Grok 等全系主流模型，覆盖大纲构思、正文续写、爽点打磨、润色改稿，针对不同环节选择最合适的模型。全模型低至官方价格的 5%（<code>0.05×</code>），Token 级账单透明可查；官方原生通道，不掺水、不混模、不压缩长上下文，保持模型原生输出体验；稳定高速、高并发不限流，支持多书创作和章节批量生成。新用户通过 <a href="https://www.aiyoyoo.com/register?aff=4AXY9WGE2C5Q">专属链接</a> 注册即送 <code>$20</code> 体验额度，充值额外加赠，并提供独家 1 对 1 远程配置服务，全程真人协助，开箱即用。</td>
 </tr>

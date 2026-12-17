@@ -338,7 +338,8 @@ async def get_auth_config():
     runtime = await _get_auth_runtime_settings()
     return {
         "local_auth_enabled": settings.LOCAL_AUTH_ENABLED,
-        "linuxdo_enabled": bool(settings.LINUXDO_CLIENT_ID and settings.LINUXDO_CLIENT_SECRET),
+        "linuxdo_enabled": oauth_service.cfg.enabled,
+        "oauth_provider_name": oauth_service.cfg.name,
         "email_auth_enabled": runtime["email_auth_enabled"],
         "email_register_enabled": runtime["email_register_enabled"],
     }
@@ -669,18 +670,25 @@ async def _handle_callback(
     if not user_info:
         raise HTTPException(status_code=400, detail="获取用户信息失败")
 
-    linuxdo_id = str(user_info.get("id"))
-    username = user_info.get("username", "")
-    display_name = user_info.get("name", username)
-    avatar_url = user_info.get("avatar_url")
-    trust_level = user_info.get("trust_level", 0)
+    try:
+        info = oauth_service.extract_user_info(user_info)
+    except ValueError as e:
+        logger.error("OAuth 用户信息字段映射失败: %s", e)
+        raise HTTPException(status_code=400, detail=f"用户信息缺少标识字段: {e}")
+
+    external_id = info["identifier"]
+    username = info["username"]
+    display_name = info["display_name"]
+    avatar_url = info["avatar_url"]
+    trust_level = info["trust_level"]
 
     user = await user_manager.create_or_update_from_linuxdo(
-        linuxdo_id=linuxdo_id,
+        linuxdo_id=external_id,
         username=username,
         display_name=display_name,
         avatar_url=avatar_url,
-        trust_level=trust_level
+        trust_level=trust_level,
+        provider_key=oauth_service.cfg.provider_key,
     )
 
     is_first_login = not await password_manager.has_password(user.user_id)

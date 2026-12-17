@@ -37,6 +37,7 @@ const { Title, Paragraph, Text } = Typography;
 interface AuthConfig {
   local_auth_enabled: boolean;
   linuxdo_enabled: boolean;
+  oauth_provider_name?: string;
   email_auth_enabled: boolean;
   email_register_enabled: boolean;
 }
@@ -74,6 +75,7 @@ export default function Login() {
   const [authConfig, setAuthConfig] = useState<AuthConfig>({
     local_auth_enabled: false,
     linuxdo_enabled: false,
+    oauth_provider_name: 'LinuxDO',
     email_auth_enabled: false,
     email_register_enabled: false,
   });
@@ -96,6 +98,7 @@ export default function Login() {
 
   const localAuthEnabled = authConfig.local_auth_enabled;
   const linuxdoEnabled = authConfig.linuxdo_enabled;
+  const oauthProviderName = authConfig.oauth_provider_name || 'LinuxDO';
   const emailAuthEnabled = authConfig.email_auth_enabled;
   const emailRegisterEnabled = authConfig.email_register_enabled;
 
@@ -143,6 +146,7 @@ export default function Login() {
           setAuthConfig({
             local_auth_enabled: false,
             linuxdo_enabled: true,
+            oauth_provider_name: 'LinuxDO',
             email_auth_enabled: false,
             email_register_enabled: false,
           });
@@ -317,7 +321,7 @@ export default function Login() {
 
   const loginTips = useMemo(() => {
     const tips = [
-      '首次 LinuxDO 登录会自动创建账号。',
+      `首次 ${oauthProviderName} 登录会自动创建账号。`,
     ];
 
     if (localAuthEnabled) {
@@ -329,7 +333,7 @@ export default function Login() {
     }
 
     return tips;
-  }, [emailAuthEnabled, localAuthEnabled]);
+  }, [emailAuthEnabled, localAuthEnabled, oauthProviderName]);
 
   const featureItems = [
     {
@@ -725,7 +729,7 @@ export default function Login() {
         icon={(
           <img
             src="/favicon.ico"
-            alt="LinuxDO"
+            alt={oauthProviderName}
             style={{
               width: 20,
               height: 20,
@@ -756,7 +760,7 @@ export default function Login() {
           e.currentTarget.style.boxShadow = primaryButtonShadow;
         }}
       >
-        使用 LinuxDO OAuth 登录
+        使用 {oauthProviderName} OAuth 登录
       </Button>
     </div>
   );
@@ -1015,7 +1019,7 @@ export default function Login() {
                       type="warning"
                       showIcon
                       message="当前未启用可用登录方式"
-                      description="请联系管理员在系统配置中启用本地登录、邮箱认证或 LinuxDO OAuth 登录。"
+                      description="请联系管理员在系统配置中启用本地登录、邮箱认证或第三方 OAuth 登录。"
                     />
                   ) : null}
 

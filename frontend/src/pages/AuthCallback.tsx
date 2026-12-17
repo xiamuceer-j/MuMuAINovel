@@ -255,7 +255,7 @@ export default function AuthCallback() {
         width={500}
       >
         <div style={{ marginBottom: 20 }}>
-          <p>您已成功通过 Linux DO 授权登录！</p>
+          <p>您已成功通过第三方授权登录！</p>
           <p>系统已为您自动生成默认密码，您可以选择设置自定义密码或继续使用默认密码。</p>
           {passwordStatus?.default_password && (
             <div style={{

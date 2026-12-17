@@ -97,6 +97,25 @@ class Settings(BaseSettings):
     # LinuxDO 专用代理配置（仅用于 OAuth token 与用户信息请求，不影响 AI/SMTP/其他请求）
     # 示例: http://127.0.0.1:7890
     LINUXDO_PROXY_URL: Optional[str] = None
+
+    # 通用 OAuth2 覆盖配置（可选）
+    # 生效优先级（逐字段）：OAUTH2_* > LINUXDO_* > 内置 LinuxDO 默认值
+    OAUTH2_PROVIDER_KEY: Optional[str] = None          # user_id 前缀，默认 linuxdo
+    OAUTH2_NAME: Optional[str] = None                  # 登录按钮显示名，默认 LinuxDO
+    OAUTH2_CLIENT_ID: Optional[str] = None             # 回退 LINUXDO_CLIENT_ID
+    OAUTH2_CLIENT_SECRET: Optional[str] = None         # 回退 LINUXDO_CLIENT_SECRET
+    OAUTH2_REDIRECT_URI: Optional[str] = None          # 回退 LINUXDO_REDIRECT_URI
+    OAUTH2_PROXY_URL: Optional[str] = None             # 回退 LINUXDO_PROXY_URL
+    OAUTH2_AUTHORIZE_URL: Optional[str] = None         # 授权端点，默认 LinuxDO
+    OAUTH2_TOKEN_URL: Optional[str] = None             # 令牌端点，默认 LinuxDO
+    OAUTH2_USERINFO_URL: Optional[str] = None          # 用户信息端点，默认 LinuxDO
+    OAUTH2_SCOPE: Optional[str] = None                 # 默认 read
+    OAUTH2_FIELD_IDENTIFIER: Optional[str] = None      # 默认 id
+    OAUTH2_FIELD_USERNAME: Optional[str] = None        # 默认 username
+    OAUTH2_FIELD_DISPLAY_NAME: Optional[str] = None    # 默认 name，支持逗号回退链
+    OAUTH2_FIELD_AVATAR: Optional[str] = None          # 默认 avatar_url
+    OAUTH2_FIELD_EMAIL: Optional[str] = None           # 默认空
+    OAUTH2_FIELD_TRUST_LEVEL: Optional[str] = None     # 默认 trust_level
     
     # 前端URL配置（用于OAuth回调后重定向）
     # 本地开发: http://localhost:8000

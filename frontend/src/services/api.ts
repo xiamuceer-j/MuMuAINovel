@@ -167,6 +167,7 @@ export const authApi = {
   getAuthConfig: () => api.get<unknown, {
     local_auth_enabled: boolean;
     linuxdo_enabled: boolean;
+    oauth_provider_name: string;
     email_auth_enabled: boolean;
     email_register_enabled: boolean;
   }>('/auth/config'),

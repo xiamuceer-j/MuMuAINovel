@@ -51,42 +51,59 @@ class UserManager:
         username: str,
         display_name: str,
         avatar_url: Optional[str],
-        trust_level: int
+        trust_level: int,
+        provider_key: str = "linuxdo",
     ) -> User:
         """
-        从 LinuxDO 用户信息创建或更新用户
-        
+        从外部 OAuth 提供方用户信息创建或更新用户
+
         Args:
-            linuxdo_id: LinuxDO 用户 ID（本地用户时为 local_xxx 格式）
+            linuxdo_id: 外部提供方用户标识（本地用户时为 local_xxx 格式）
             username: 用户名
             display_name: 显示名称
             avatar_url: 头像 URL
             trust_level: 信任等级
-            
+            provider_key: 提供方标识，用于 user_id 前缀，默认 linuxdo
+
         Returns:
             用户对象
         """
         from app.models.user import User as UserModel
-        
+
+        normalized_provider_key = (provider_key or "linuxdo").strip().lower() or "linuxdo"
+
         # 生成 user_id
         if linuxdo_id.startswith("local_"):
             user_id = linuxdo_id
-        else:
+        elif normalized_provider_key == "linuxdo":
+            # LinuxDO 账号 user_id 保持原格式
             user_id = f"linuxdo_{linuxdo_id}"
-        
+        else:
+            user_id = f"{normalized_provider_key}_{linuxdo_id}"
+
+        # 写入旧 linuxdo_id 列（兼容原有非空/唯一约束）
+        stored_linuxdo_id = (
+            linuxdo_id
+            if normalized_provider_key == "linuxdo"
+            else f"{normalized_provider_key}:{linuxdo_id}"
+        )
+
         async with await self._get_session() as session:
             # 查询用户是否存在
             result = await session.execute(
                 select(UserModel).where(UserModel.user_id == user_id)
             )
             user = result.scalar_one_or_none()
-            
+
             # 检查是否为初始管理员或本地用户
             initial_admin_id = settings.INITIAL_ADMIN_LINUXDO_ID
-            is_initial_admin = (initial_admin_id and linuxdo_id == initial_admin_id)
+            is_initial_admin = bool(
+                initial_admin_id
+                and (linuxdo_id == initial_admin_id or stored_linuxdo_id == initial_admin_id)
+            )
             is_local_user = user_id.startswith("local_")
             is_admin = is_initial_admin or is_local_user
-            
+
             if user:
                 # 更新现有用户
                 user.username = username
@@ -94,7 +111,7 @@ class UserManager:
                 user.avatar_url = avatar_url
                 user.trust_level = trust_level
                 user.last_login = datetime.now()
-                
+
                 # 更新管理员状态
                 if is_admin and not user.is_admin:
                     user.is_admin = True
@@ -107,15 +124,15 @@ class UserManager:
                     avatar_url=avatar_url,
                     trust_level=trust_level,
                     is_admin=is_admin,
-                    linuxdo_id=linuxdo_id,
+                    linuxdo_id=stored_linuxdo_id,
                     created_at=datetime.now(),
                     last_login=datetime.now()
                 )
                 session.add(user)
-            
+
             await session.commit()
             await session.refresh(user)
-            
+
             return User(**user.to_dict())
     
     async def get_user(self, user_id: str) -> Optional[User]:
